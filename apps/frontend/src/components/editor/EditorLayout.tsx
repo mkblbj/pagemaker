@@ -32,7 +32,7 @@ import { ResetConfirmDialog } from './ResetConfirmDialog'
 import { useTranslation } from '@/contexts/I18nContext'
 import { HtmlExportButton } from '@/components/feature/HtmlExportButton'
 import { ToastContainer } from '@/components/ui/toast'
-import { getBrandPageDescription } from '@/lib/brand'
+import { BRAND_NAME, getBrandPageDescription } from '@/lib/brand'
 import {
   Dialog,
   DialogContent,
@@ -158,6 +158,16 @@ export function EditorLayout({ pageId }: EditorLayoutProps) {
     },
     [updatePage, markUnsaved]
   )
+
+  useEffect(() => {
+    document.title = currentPage?.name?.trim() || BRAND_NAME
+  }, [currentPage?.name])
+
+  useEffect(() => {
+    return () => {
+      document.title = BRAND_NAME
+    }
+  }, [])
 
   useEffect(() => {
     setPreferredPcCanvasWidth(440)

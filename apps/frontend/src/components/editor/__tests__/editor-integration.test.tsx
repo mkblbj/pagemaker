@@ -20,6 +20,13 @@ const mockPageService = pageService as any
 const mockShopService = shopService as any
 const mockUsePageStore = usePageStore as any
 const mockUseEditorStore = useEditorStore as any
+const mockPush = vi.fn()
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: mockPush
+  })
+}))
 
 describe('Editor Integration Tests', () => {
   const mockPage: PageTemplate = {
@@ -69,6 +76,7 @@ describe('Editor Integration Tests', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    document.title = 'UO-PageMaker'
 
     // Mock page store
     mockUsePageStore.mockReturnValue({
@@ -118,6 +126,7 @@ describe('Editor Integration Tests', () => {
     mockPageService.getPage.mockResolvedValue(mockPage)
     mockPageService.updatePage.mockResolvedValue(mockPage)
     mockShopService.getShopConfigurations.mockResolvedValue(mockShopConfigs)
+    mockShopService.getAllShopConfigurations.mockResolvedValue(mockShopConfigs)
     mockShopService.getTargetAreas.mockResolvedValue([
       { value: 'pc', label: 'PC端' },
       { value: 'mobile', label: '移动端' }
@@ -157,7 +166,7 @@ describe('Editor Integration Tests', () => {
     expect(screen.getByTestId('property-panel')).toBeInTheDocument()
   })
 
-  it('应该显示目标区域选择器', async () => {
+  it('应该把浏览器标签页标题显示为当前编辑页面名称', async () => {
     const pageStore = {
       currentPage: mockPage,
       selectedModuleId: null,
@@ -181,15 +190,11 @@ describe('Editor Integration Tests', () => {
     render(<EditorLayout pageId="test-page-id" />)
 
     await waitFor(() => {
-      expect(screen.getByTestId('target-area-selector')).toBeInTheDocument()
+      expect(document.title).toBe('Test Page')
     })
-
-    // 验证当前选中的目标区域 - 查找显示PC端的Badge (使用getAllByText因为有多个)
-    expect(screen.getAllByText('PC端')).toHaveLength(1)
   })
 
-  it('应该正确处理目标区域切换', async () => {
-    const setTargetArea = vi.fn()
+  it('应该显示店铺和设备信息', async () => {
     const pageStore = {
       currentPage: mockPage,
       selectedModuleId: null,
@@ -202,7 +207,39 @@ describe('Editor Integration Tests', () => {
       updateModule: vi.fn(),
       deleteModule: vi.fn(),
       setSelectedModule: vi.fn(),
-      setTargetArea,
+      setTargetArea: vi.fn(),
+      markSaved: vi.fn(),
+      markUnsaved: vi.fn(),
+      clearPage: vi.fn()
+    }
+
+    mockUsePageStore.mockReturnValue(pageStore)
+
+    render(<EditorLayout pageId="test-page-id" />)
+
+    await waitFor(() => {
+      expect(screen.getByText(/设备类型/)).toBeInTheDocument()
+    })
+
+    // 验证当前选中的设备类型 - 查找显示PC端的Badge (使用getAllByText因为有多个)
+    expect(screen.getAllByText('PC端')).toHaveLength(1)
+  })
+
+  it('应该提供页面店铺和设备更新能力', async () => {
+    const updatePage = vi.fn()
+    const pageStore = {
+      currentPage: mockPage,
+      selectedModuleId: null,
+      targetArea: 'pc',
+      isPageLoaded: true,
+      hasUnsavedChanges: false,
+      setPage: vi.fn(),
+      updatePage,
+      addModule: vi.fn(),
+      updateModule: vi.fn(),
+      deleteModule: vi.fn(),
+      setSelectedModule: vi.fn(),
+      setTargetArea: vi.fn(),
       markSaved: vi.fn(),
       markUnsaved: vi.fn(),
       clearPage: vi.fn()
@@ -214,12 +251,12 @@ describe('Editor Integration Tests', () => {
 
     // 等待组件加载完成
     await waitFor(() => {
-      expect(screen.getByTestId('target-area-selector')).toBeInTheDocument()
+      expect(screen.getByText(/设备类型/)).toBeInTheDocument()
     })
 
     // 由于shadcn Select组件的复杂性，我们跳过具体的交互测试
     // 在实际应用中，这个功能通过手动测试验证
-    expect(setTargetArea).toBeDefined()
+    expect(updatePage).toBeDefined()
   })
 
   it('应该正确处理加载状态', async () => {
